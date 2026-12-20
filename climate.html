@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Climate Chart</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.5.0/Chart.min.js"></script>
+
+<style>
+  td { text-align: left; }
+  table, th, td { border: 1px solid; }
+
+  .Parent {
+    display: flex;
+    flex-direction: row;
+  }
+  .child1 {
+    width: 70%;
+    height: 100vh;
+    color: white;
+  }
+  .child2 {
+    width: 30%;
+    height: 100vh;
+  }
+  canvas {
+    width: 80% !important;
+    height: 80% !important;
+  }
+</style>
+</head>
+
+<body>
+<div class="Parent">
+  <div class="child1">
+    <center>
+      <canvas id="line-chart"></canvas>
+    </center>
+  </div>
+
+  <div class="child2">
+    <center>
+      <h3 id="city-title">Temperature</h3>
+      <table id="my_data" cellpadding="7"></table>
+    </center>
+  </div>
+</div>
+
+<script>
+//  НОМЕР ВАРИАНТА 
+const VARIANT_ID = 2;
+
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun',
+                'Jul','Aug','Sep','Oct','Nov','Dec'];
+
+getData();
+
+async function getData() {
+  // 1. Загружаем JSON
+  const response = await fetch(
+    'https://raw.githubusercontent.com/RFUNN/JSON_Data/main/climate.json');
+  const data = await response.json();
+
+  // 2. Находим город по id (номер варианта)
+  const cityObj = data.find(item => Number(item.id) === VARIANT_ID);
+
+  if (!cityObj) {
+    document.getElementById('city-title').textContent =
+      'Город с id=' + VARIANT_ID + ' не найден';
+    return;
+  }
+
+  // 3. Достаём массив месяцев (в JSON он называется monthlyAvg)
+  const rows = cityObj.monthlyAvg;
+
+  const cityName = cityObj.city;
+  const country  = cityObj.country || '';
+
+  // 4. Таблица + массивы для графика
+  let li = `<tr><th>Month</th><th>High</th><th>Low</th></tr>`;
+  const labels = [], highValues = [], lowValues = [];
+
+  rows.forEach((row, index) => {
+    const month = MONTHS[index];
+    labels.push(month);
+    highValues.push(row.high);
+    lowValues.push(row.low);
+
+    li += `<tr>
+             <td>${month}</td>
+             <td>${row.high}</td>
+             <td>${row.low}</td>
+           </tr>`;
+  });
+
+  // 5. Рисуем таблицу и заголовок
+  document.getElementById('my_data').innerHTML = li;
+  document.getElementById('city-title').textContent =
+    'Temperature: ' + cityName + (country ? ' (' + country + ')' : '');
+
+  // 6. Строим линейный график
+  Chart.defaults.global.defaultFontStyle = 'bold';
+  Chart.defaults.global.defaultFontFamily = '"Lato", sans-serif';
+  Chart.defaults.global.defaultFontColor = '#000';
+  Chart.defaults.global.defaultFontSize = 12;
+
+  new Chart(document.getElementById('line-chart'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'High',
+          data: highValues,
+          borderColor: 'red',
+          backgroundColor: 'rgba(255,0,0,0.1)',
+          fill: false,
+          lineTension: 0.3
+        },
+        {
+          label: 'Low',
+          data: lowValues,
+          borderColor: 'blue',
+          backgroundColor: 'rgba(0,0,255,0.1)',
+          fill: false,
+          lineTension: 0.3
+        }
+      ]
+    },
+    options: {
+      legend: { display: true },
+      title: {
+        display: true,
+        text: 'Temperature: ' + cityName
+      },
+      scales: {
+        yAxes: [{
+          ticks: { beginAtZero: true, stepSize: 5 }
+        }]
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
